@@ -1,0 +1,20 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Tauri generated schemas
+desktop/src-tauri/gen/
+
+# macOS & OS metadata
+.DS_Store
+**/.DS_Store
+
+# Temporary & local secret test files
+*.tmp
+*.temp
+.env
+.env.*
+dummy_secrets*
+test_secrets*
+verify_sample*
