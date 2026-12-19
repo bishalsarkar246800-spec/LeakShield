@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LeakShield</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+      <div class="drop-overlay-box">
+        <div class="drop-kicker">DISC 01 · LOCAL SCAN</div>
+        <div class="drop-title">DROP FOLDER TO SCAN</div>
+        <div class="drop-sub">100% LOCAL · ZERO NETWORK · PLAINTEXT NEVER EXPOSED</div>
+      </div>
+    </div>
+
+    <div class="app-frame">
+      <!-- LEFT PANE: Matte Forest-Pine Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-titlebar" data-tauri-drag-region></div>
+
+        <div class="brand-row">
+          <img src="cd-icon.png" alt="LeakShield" class="brand-cd-icon" />
+          <span class="brand-wordmark">LeakShield</span>
+        </div>
+
+        <nav class="nav-list" aria-label="Primary Navigation">
+          <button class="nav-item" data-view="scanner" type="button">
+            <span>SCANNER</span>
+            <span id="nav-scanner-dot" class="nav-dot"></span>
+          </button>
+
+          <button class="nav-item active" data-view="findings" type="button">
+            <span>FINDINGS</span>
+            <span id="nav-findings-badge" class="nav-count hidden">00</span>
+          </button>
+
+          <button class="nav-item" data-view="rules" type="button">
+            <span>RULES</span>
+          </button>
+
+          <button class="nav-item" data-view="hooks" type="button">
+            <span>GIT HOOKS</span>
+          </button>
+
+          <button class="nav-item" data-view="settings" type="button">
+            <span>SETTINGS</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-recent">
+          <div class="sidebar-recent-label">RECENT</div>
+          <div id="recent-list" class="recent-list">
+            <div class="recent-empty">No recent scans</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT SHELL: Breadcrumb + Center/Inspector + Bottom Status Bar -->
+      <div class="main-shell">
+        <header class="breadcrumb-bar" data-tauri-drag-region>
+          <code id="breadcrumb-path" class="breadcrumb-path">Drop a folder or press ⌘O to scan</code>
+          <span id="scan-mode-tag" class="breadcrumb-hint">⌘O SCAN · ⌘R RESCAN · ⌘K SEARCH</span>
+        </header>
+
+        <div class="content-split">
+          <!-- CENTER PANE: Warm Cream Workspace -->
+          <section class="center-pane">
+            <!-- Control Bar -->
+            <div class="control-bar">
+              <input
+                id="search-input"
+                class="search-input"
+                type="search"
+                placeholder="Search findings..."
+                autocomplete="off"
+              />
+
+              <label class="staged-toggle" title="Scan Git staged index blobs only">
+                <input type="checkbox" id="staged-toggle" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span class="toggle-label">STAGED</span>
+              </label>
+
+              <button id="scan-folder-btn" class="btn-cta" type="button">
+                SCAN FOLDER
+              </button>
+            </div>
+
+            <!-- VIEW: FINDINGS / SCANNER -->
+            <div id="view-findings" class="pane-view">
+              <!-- Hairline-Divided 4-Column Stats Bar -->
+              <div class="stats-bar">
+                <div class="stat-cell">
+                  <span class="stat-kicker">FILES</span>
+                  <strong id="stat-files" class="stat-num">—</strong>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-kicker">EXPOSED</span>
+                  <strong id="stat-exposed" class="stat-num">00</strong>
+                </div>
+                <div class="stat-cell">
+                  <span class="stat-kicker">TIME</span>
+                  <strong id="stat-time" class="stat-num">—</strong>
+                </div>
+                <button id="stat-hook-btn" class="stat-cell stat-cell-btn" type="button">
+                  <span class="stat-kicker">HOOK</span>
+                  <span class="hook-readout">
+                    <strong id="stat-hook-text" class="stat-num">—</strong>
+                    <span id="stat-hook-dot" class="hook-dot hidden"></span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- Rectangular Filter Tabs -->
+              <div class="filter-tabs-wrap">
+                <div id="filter-tabs" class="filter-tabs" role="tablist" aria-label="Filter by rule"></div>
+              </div>
+
+              <!-- Idle / Empty State -->
+              <div id="idle-state" class="idle-state">
+                <div class="idle-box">
+                  <div class="idle-kicker">LOCAL SECRET SCANNER</div>
+                  <h2>Drop any repository folder here</h2>
+                  <p>
+                    Scans for AWS keys, GitHub PATs, OpenAI keys, private keys, and hardcoded
+                    passwords in milliseconds. Zero network requests.
+                  </p>
+                  <div class="idle-actions">
+                    <button id="idle-scan-btn" class="btn-cta" type="button">SCAN FOLDER (⌘O)</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Clean Repository Banner -->
+              <div id="clean-state" class="clean-state hidden">
+                <div class="clean-stamp">CLEAN</div>
+                <div class="clean-copy">
+                  <strong>No exposed secrets detected</strong>
+                  <p id="clean-detail">0 findings across scanned files.</p>
+                </div>
+              </div>
+
+              <!-- Hairline-Divided Finding Rows -->
+              <div id="findings-list" class="findings-list"></div>
+            </div>
+
+            <!-- VIEW: RULES -->
+            <div id="view-rules" class="pane-view hidden">
+              <div class="subview-pad">
+                <div class="subview-head">
+                  <h2>DETECTION RULES</h2>
+                  <p>Built-in matte-precision patterns compiled once in the shared Rust engine.</p>
+                </div>
+                <div id="rules-list" class="rules-table"></div>
+              </div>
+            </div>
+
+            <!-- VIEW: GIT HOOKS -->
+            <div id="view-hooks" class="pane-view hidden">
+              <div class="subview-pad">
+                <div class="subview-head">
+                  <h2>GIT PRE-COMMIT HOOKS</h2>
+                  <p>Blocks dirty commits automatically by running <code>leakshield --staged</code>.</p>
+                </div>
+
+                <div class="hook-panel">
+                  <div class="meta-row">
+                    <span class="meta-key">REPOSITORY</span>
+                    <code id="hook-repo-val" class="meta-val">No folder selected</code>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">STATUS</span>
+                    <span id="hook-status-val" class="meta-val">—</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">HOOK PATH</span>
+                    <code id="hook-path-val" class="meta-val">—</code>
+                  </div>
+                </div>
+
+                <div class="hook-actions">
+                  <button id="install-hook-btn" class="btn-solid" type="button" disabled>
+                    INSTALL PRE-COMMIT HOOK
+                  </button>
+                  <button id="rescan-from-hooks-btn" class="btn-outline" type="button" disabled>
+                    RESCAN REPOSITORY (⌘R)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="pane-view hidden">
+              <div class="subview-pad">
+                <div class="subview-head">
+                  <h2>SETTINGS &amp; SHORTCUTS</h2>
+                  <p>Stored locally on this Mac. Zero telemetry.</p>
+                </div>
+
+                <div class="hook-panel">
+                  <div class="meta-row">
+                    <span class="meta-key">DEFAULT TO STAGED</span>
+                    <label class="staged-toggle">
+                      <input type="checkbox" id="setting-default-staged" />
+                      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                      <span class="toggle-label">ON LAUNCH</span>
+                    </label>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">RECENT HISTORY</span>
+                    <button id="clear-recent-btn" class="btn-outline btn-compact" type="button">
+                      CLEAR RECENT
+                    </button>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">SHORTCUTS</span>
+                    <span class="meta-val">⌘O Scan · ⌘R Rescan · ⌘K Search · Esc Clear</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT PANE: Warm Parchment Inspector Drawer -->
+          <aside class="inspector-pane">
+            <div class="inspector-header">
+              <span class="inspector-title">INSPECTOR</span>
+              <span id="inspector-sev-stamp" class="sev-stamp hidden">CRIT</span>
+            </div>
+
+            <div id="inspector-empty" class="inspector-empty">
+              <p>Select a finding row to inspect masked context and actions.</p>
+            </div>
+
+            <div id="inspector-body" class="inspector-body hidden">
+              <h3 id="inspector-rule-title" class="inspector-rule-title">AWS Access Key ID</h3>
+
+              <div id="inspector-code" class="code-preview" aria-label="Masked code context"></div>
+
+              <div class="inspector-meta">
+                <div class="meta-row">
+                  <span class="meta-key">RULE</span>
+                  <code id="meta-rule-id" class="meta-val">—</code>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-key">SEVERITY</span>
+                  <span id="meta-severity" class="meta-val">—</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-key">EXPOSURE</span>
+                  <span id="meta-exposure" class="meta-val">Working Tree</span>
+                </div>
+              </div>
+
+              <div class="inspector-actions">
+                <button id="act-vscode" class="btn-solid" type="button">OPEN IN VS CODE</button>
+                <button id="act-finder" class="btn-outline" type="button">REVEAL IN FINDER</button>
+                <button id="act-gitignore" class="btn-outline" type="button">ADD TO .GITIGNORE</button>
+                <button id="act-copy-json" class="btn-outline" type="button">COPY MASKED JSON</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- BOTTOM STATUS BAR -->
+        <footer class="status-bar">
+          <div class="status-left">
+            <span class="status-dot"></span>
+            <span>100% LOCAL · ZERO NETWORK</span>
+          </div>
+          <div id="status-right" class="status-right">READY · v1.0</div>
+        </footer>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
