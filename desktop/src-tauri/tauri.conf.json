@@ -28,10 +28,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "app",
-      "dmg"
-    ],
+    "targets": ["app", "dmg"],
     "category": "DeveloperTool",
     "shortDescription": "Ultra-fast local secret and API key scanner",
     "icon": [
@@ -42,7 +39,22 @@
       "icons/32x32.png"
     ],
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "11.0",
+      "dmg": {
+        "background": "dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 196,
+          "y": 162
+        },
+        "applicationFolderPosition": {
+          "x": 472,
+          "y": 168
+        }
+      }
     }
   }
 }
