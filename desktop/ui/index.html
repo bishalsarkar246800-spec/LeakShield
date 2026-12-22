@@ -64,6 +64,27 @@
           <span id="scan-mode-tag" class="breadcrumb-hint">⌘O SCAN · ⌘R RESCAN · ⌘K SEARCH</span>
         </header>
 
+        <!-- TOP UPDATE NOTIFICATION BAR (Shown when a newer GitHub Release / security patch is available) -->
+        <div id="update-banner" class="update-banner hidden" role="status" aria-live="polite">
+          <div class="update-banner-left">
+            <span class="update-stamp">UPDATE</span>
+            <span id="update-banner-text" class="update-banner-text">
+              Security patch available
+            </span>
+          </div>
+          <div class="update-banner-actions">
+            <button id="update-download-btn" class="btn-update-cta" type="button">
+              DOWNLOAD UPDATE
+            </button>
+            <button id="update-notes-btn" class="btn-update-link" type="button">
+              RELEASE NOTES
+            </button>
+            <button id="update-dismiss-btn" class="btn-update-close" type="button" aria-label="Dismiss update banner">
+              ×
+            </button>
+          </div>
+        </div>
+
         <div class="content-split">
           <!-- CENTER PANE: Warm Cream Workspace -->
           <section class="center-pane">
@@ -213,6 +234,23 @@
                     <button id="clear-recent-btn" class="btn-outline btn-compact" type="button">
                       CLEAR RECENT
                     </button>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">AUTO-CHECK UPDATES</span>
+                    <label class="staged-toggle">
+                      <input type="checkbox" id="setting-auto-update" />
+                      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                      <span class="toggle-label">ON LAUNCH</span>
+                    </label>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-key">SOFTWARE UPDATE</span>
+                    <div class="update-setting-right">
+                      <span id="update-status-val" class="meta-val">v1.0.0 · Up to date</span>
+                      <button id="check-update-btn" class="btn-outline btn-compact" type="button">
+                        CHECK NOW
+                      </button>
+                    </div>
                   </div>
                   <div class="meta-row">
                     <span class="meta-key">SHORTCUTS</span>

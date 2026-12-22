@@ -69,7 +69,16 @@
     rescanFromHooksBtn: document.getElementById("rescan-from-hooks-btn"),
 
     settingDefaultStaged: document.getElementById("setting-default-staged"),
+    settingAutoUpdate: document.getElementById("setting-auto-update"),
+    updateStatusVal: document.getElementById("update-status-val"),
+    checkUpdateBtn: document.getElementById("check-update-btn"),
     clearRecentBtn: document.getElementById("clear-recent-btn"),
+
+    updateBanner: document.getElementById("update-banner"),
+    updateBannerText: document.getElementById("update-banner-text"),
+    updateDownloadBtn: document.getElementById("update-download-btn"),
+    updateNotesBtn: document.getElementById("update-notes-btn"),
+    updateDismissBtn: document.getElementById("update-dismiss-btn"),
 
     inspectorSevStamp: document.getElementById("inspector-sev-stamp"),
     inspectorEmpty: document.getElementById("inspector-empty"),
@@ -105,9 +114,13 @@
 
   function loadPrefs() {
     try {
-      return { defaultStaged: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
+      return {
+        defaultStaged: false,
+        autoCheckUpdates: true,
+        ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"),
+      };
     } catch {
-      return { defaultStaged: false };
+      return { defaultStaged: false, autoCheckUpdates: true };
     }
   }
 
@@ -634,6 +647,37 @@
     });
   }
 
+  let latestUpdateInfo = null;
+
+  async function runUpdateCheck(manual = false) {
+    if (!invoke) return;
+    if (manual) {
+      els.checkUpdateBtn.disabled = true;
+      els.checkUpdateBtn.textContent = "CHECKING...";
+    }
+    try {
+      const info = await invoke("check_for_update");
+      latestUpdateInfo = info;
+      if (info.update_available) {
+        els.updateBannerText.textContent = `${info.release_title} is available (you are on v${info.current_version})`;
+        els.updateBanner.classList.remove("hidden");
+        els.updateStatusVal.textContent = `v${info.latest_version} available (current: v${info.current_version})`;
+        if (manual) showToast(`Update v${info.latest_version} available`);
+      } else {
+        els.updateStatusVal.textContent = `v${info.current_version} · Up to date`;
+        if (manual) showToast(`LeakShield v${info.current_version} is up to date`);
+      }
+    } catch {
+      els.updateStatusVal.textContent = "Update check unavailable (offline)";
+      if (manual) showToast("Could not check for updates (offline)");
+    } finally {
+      if (manual) {
+        els.checkUpdateBtn.disabled = false;
+        els.checkUpdateBtn.textContent = "CHECK NOW";
+      }
+    }
+  }
+
   async function init() {
     for (const btn of els.navItems) {
       btn.addEventListener("click", () => setView(btn.dataset.view));
@@ -641,6 +685,7 @@
 
     els.stagedToggle.checked = Boolean(state.prefs.defaultStaged);
     els.settingDefaultStaged.checked = Boolean(state.prefs.defaultStaged);
+    els.settingAutoUpdate.checked = Boolean(state.prefs.autoCheckUpdates);
 
     els.scanFolderBtn.addEventListener("click", handlePickFolder);
     els.idleScanBtn.addEventListener("click", handlePickFolder);
@@ -669,6 +714,33 @@
       showToast("Saved preference");
     });
 
+    els.settingAutoUpdate.addEventListener("change", (e) => {
+      state.prefs.autoCheckUpdates = e.target.checked;
+      savePrefs();
+      showToast(e.target.checked ? "Auto-update checks enabled" : "Auto-update checks disabled");
+    });
+
+    els.checkUpdateBtn.addEventListener("click", () => runUpdateCheck(true));
+    els.updateDismissBtn.addEventListener("click", () => els.updateBanner.classList.add("hidden"));
+    els.updateDownloadBtn.addEventListener("click", async () => {
+      if (latestUpdateInfo?.download_url && invoke) {
+        try {
+          await invoke("open_external_url", { url: latestUpdateInfo.download_url });
+        } catch (err) {
+          showToast(String(err));
+        }
+      }
+    });
+    els.updateNotesBtn.addEventListener("click", async () => {
+      if (latestUpdateInfo?.release_url && invoke) {
+        try {
+          await invoke("open_external_url", { url: latestUpdateInfo.release_url });
+        } catch (err) {
+          showToast(String(err));
+        }
+      }
+    });
+
     els.clearRecentBtn.addEventListener("click", () => {
       state.recentScans = [];
       saveRecentScans();
@@ -687,6 +759,9 @@
         renderRulesCatalog();
       } catch {
         state.rules = [];
+      }
+      if (state.prefs.autoCheckUpdates) {
+        runUpdateCheck(false);
       }
     }
 
