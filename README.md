@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Rust-2024%20Edition-123529?style=flat-square&logo=rust&logoColor=F4EFE6" alt="Rust" />
   <img src="https://img.shields.io/badge/Tauri-v2-E14B32?style=flat-square&logo=tauri&logoColor=F4EFE6" alt="Tauri v2" />
-  <img src="https://img.shields.io/badge/Platform-macOS%20Apple%20Silicon-123529?style=flat-square&logo=apple&logoColor=F4EFE6" alt="macOS" />
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-123529?style=flat-square&logo=apple&logoColor=F4EFE6" alt="Cross-Platform" />
   <img src="https://img.shields.io/badge/License-MIT-6A8B7A?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/Privacy-100%25%20Local%20%C2%B7%20Zero%20Telemetry-E6AE3C?style=flat-square&labelColor=123529" alt="100% Local Zero Telemetry" />
 </p>
@@ -56,7 +56,8 @@ Both surfaces are powered by a **single shared Rust core crate (`leakshield`)**:
 | **CI-Ready JSON Output** | `--format json` outputs structured reports (`findings`, `files_scanned`, `duration_ms`, `rule_id`, `severity`, `masked_preview`) with exit code `1` on findings and `0` when clean. |
 | **Git Pre-Commit Hook Manager** | Install and verify `.git/hooks/pre-commit` via `leakshield init` or one click inside the Desktop app. |
 | **Tactile 3-Pane macOS UI** | Matte forest-pine (`#123529`), warm cream (`#F4EFE6`), parchment (`#EBE5D9`), and vermilion (`#E14B32`) redaction-tape design with keyboard shortcuts (`⌘O`, `⌘R`, `⌘K`). |
-| **100% Local & Offline** | Strict Content Security Policy (`default-src 'self'`), zero external network requests, zero telemetry. |
+| **Auto-Update Notifications** | Checks GitHub Releases (`releases/latest`) on launch (toggleable in Settings) and shows an in-app Swiss Print update banner with direct `.dmg` / `.exe` / `.AppImage` downloads. |
+| **100% Local & Offline** | Strict Content Security Policy (`default-src 'self'`), zero telemetry, and zero code/secret data ever leaves your machine. |
 
 ---
 
@@ -118,22 +119,23 @@ leakshield init
 leakshield init --force
 ```
 
-### 3. macOS Desktop App (Build & Package)
+### 3. Desktop App (macOS, Windows & Linux)
 
 ```bash
 # Run the Tauri v2 Desktop App in development mode
 cargo run -p leakshield-desktop
 
-# Build the production macOS .app bundle
-cd desktop && npx --yes @tauri-apps/cli@2 build --bundles app
+# macOS: build .app bundle + custom CD jewel-case .dmg installer
+cd desktop && npx --yes @tauri-apps/cli@2 build --bundles app && ./scripts/build-dmg.sh
 
-# Package the custom CD jewel-case .dmg installer
-./scripts/build-dmg.sh
+# Windows: build .msi & NSIS .exe installers
+cd desktop && npx --yes @tauri-apps/cli@2 build --bundles msi,nsis
+
+# Linux: build .AppImage & .deb packages
+cd desktop && npx --yes @tauri-apps/cli@2 build --bundles appimage,deb
 ```
 
-The built macOS artifacts are output to:
-- `target/release/bundle/macos/LeakShield.app`
-- `target/release/bundle/dmg/LeakShield_1.0.0_aarch64.dmg`
+Pushing a version tag (`git tag v1.0.1 && git push --tags`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml) to build and publish **macOS**, **Windows**, and **Linux** binaries & installers automatically, notifying existing Desktop users via the top update bar.
 
 ### 4. Run Tests
 
