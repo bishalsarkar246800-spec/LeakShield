@@ -8,8 +8,185 @@ use leakshield::{
     HookStatus, RuleInfo, ScanResult, check_pre_commit_hook, default_rules,
     install_pre_commit_hook, rule_catalog, scan_path, scan_staged,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri_plugin_dialog::DialogExt;
+
+const GITHUB_REPO: &str = "bishalsarkar246800-spec/LeakShield";
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Debug, Clone, Serialize)]
+struct UpdateInfo {
+    current_version: String,
+    latest_version: String,
+    update_available: bool,
+    release_title: String,
+    download_url: String,
+    release_url: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct GitHubRelease {
+    tag_name: String,
+    #[serde(default)]
+    name: String,
+    html_url: String,
+    #[serde(default)]
+    assets: Vec<GitHubAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GitHubAsset {
+    name: String,
+    browser_download_url: String,
+}
+
+fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
+    let clean = raw.trim().trim_start_matches(['v', 'V']);
+    let core = clean.split(['-', '+']).next()?;
+    let mut parts = core.split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next().unwrap_or("0").parse().ok()?;
+    let patch = parts.next().unwrap_or("0").parse().ok()?;
+    Some((major, minor, patch))
+}
+
+fn is_newer_version(current: &str, latest: &str) -> bool {
+    match (parse_semver(current), parse_semver(latest)) {
+        (Some(cur), Some(lat)) => lat > cur,
+        _ => false,
+    }
+}
+
+#[tauri::command]
+fn get_app_version() -> String {
+    APP_VERSION.to_string()
+}
+
+#[tauri::command]
+async fn check_for_update() -> Result<UpdateInfo, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let api_url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest");
+        let fallback_url = format!("https://github.com/{GITHUB_REPO}/releases");
+
+        let output = Command::new("curl")
+            .args([
+                "-fsSL",
+                "--max-time",
+                "6",
+                "-H",
+                "Accept: application/vnd.github+json",
+                "-H",
+                "User-Agent: LeakShield-Desktop",
+                &api_url,
+            ])
+            .output()
+            .map_err(|e| format!("failed to run update check: {e}"))?;
+
+        if !output.status.success() {
+            // No published release yet or offline — return up-to-date gracefully
+            return Ok(UpdateInfo {
+                current_version: APP_VERSION.to_string(),
+                latest_version: APP_VERSION.to_string(),
+                update_available: false,
+                release_title: String::new(),
+                download_url: fallback_url.clone(),
+                release_url: fallback_url,
+            });
+        }
+
+        let release: GitHubRelease = serde_json::from_slice(&output.stdout)
+            .map_err(|e| format!("invalid release metadata: {e}"))?;
+
+        let latest_clean = release
+            .tag_name
+            .trim()
+            .trim_start_matches(['v', 'V'])
+            .to_string();
+        let update_available = is_newer_version(APP_VERSION, &latest_clean);
+
+        let preferred_exts: &[&str] = if cfg!(target_os = "macos") {
+            &[".dmg"]
+        } else if cfg!(target_os = "windows") {
+            &[".exe", ".msi"]
+        } else {
+            &[".AppImage", ".deb"]
+        };
+
+        let download_url = release
+            .assets
+            .iter()
+            .find(|a| preferred_exts.iter().any(|ext| a.name.ends_with(ext)))
+            .map(|a| a.browser_download_url.clone())
+            .unwrap_or_else(|| release.html_url.clone());
+
+        let release_title = if release.name.trim().is_empty() {
+            format!("LeakShield v{latest_clean}")
+        } else {
+            release.name.trim().to_string()
+        };
+
+        Ok(UpdateInfo {
+            current_version: APP_VERSION.to_string(),
+            latest_version: latest_clean,
+            update_available,
+            release_title,
+            download_url,
+            release_url: release.html_url,
+        })
+    })
+    .await
+    .map_err(|e| format!("update task failed: {e}"))?
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let allowed_prefix = format!("https://github.com/{GITHUB_REPO}");
+    if !url.starts_with(&allowed_prefix) {
+        return Err("Blocked external URL outside LeakShield GitHub repository".to_string());
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let status = Command::new("open")
+            .arg(&url)
+            .status()
+            .map_err(|e| format!("failed to open URL: {e}"))?;
+        if status.success() {
+            return Ok(());
+        }
+        return Err("macOS open exited with an error".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let status = Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .status()
+            .map_err(|e| format!("failed to open URL on Windows: {e}"))?;
+        if status.success() {
+            return Ok(());
+        }
+        return Err("Windows start exited with an error".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let status = Command::new("xdg-open")
+            .arg(&url)
+            .status()
+            .map_err(|e| format!("failed to open URL on Linux: {e}"))?;
+        if status.success() {
+            return Ok(());
+        }
+        return Err("xdg-open exited with an error".to_string());
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+    {
+        let _ = url;
+        Err("Opening external URLs is not supported on this OS".to_string())
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 struct ContextLine {
@@ -211,6 +388,15 @@ fn open_in_vscode(root: Option<String>, path: String, line: usize) -> Result<(),
         return Ok(());
     }
 
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(status) = Command::new("code.cmd").args(["-g", &goto_arg]).status()
+            && status.success()
+        {
+            return Ok(());
+        }
+    }
+
     #[cfg(target_os = "macos")]
     {
         let status = Command::new("open")
@@ -243,10 +429,36 @@ fn reveal_in_finder(root: Option<String>, path: String) -> Result<(), String> {
         return Err("Finder exited with an error".to_string());
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        let select_arg = format!("/select,{}", resolved.display());
+        let status = Command::new("explorer")
+            .arg(&select_arg)
+            .status()
+            .map_err(|e| format!("failed to open Windows Explorer: {e}"))?;
+        if status.success() {
+            return Ok(());
+        }
+        return Err("Explorer exited with an error".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let parent = resolved.parent().unwrap_or(&resolved);
+        let status = Command::new("xdg-open")
+            .arg(parent)
+            .status()
+            .map_err(|e| format!("failed to open file manager: {e}"))?;
+        if status.success() {
+            return Ok(());
+        }
+        return Err("xdg-open exited with an error".to_string());
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
         let _ = resolved;
-        Err("Reveal in Finder is only supported on macOS".to_string())
+        Err("Reveal in file manager is not supported on this OS".to_string())
     }
 }
 
@@ -255,6 +467,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_rules,
+            get_app_version,
+            check_for_update,
+            open_external_url,
             pick_folder,
             scan_directory,
             check_git_hook,
@@ -319,5 +534,14 @@ mod tests {
         assert!(!hook_status.is_git_repo);
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn semver_update_comparison_works() {
+        assert!(is_newer_version("1.0.0", "1.0.1"));
+        assert!(is_newer_version("1.0.0", "v1.1.0"));
+        assert!(is_newer_version("0.1.0", "1.0.0"));
+        assert!(!is_newer_version("1.0.0", "1.0.0"));
+        assert!(!is_newer_version("1.2.0", "1.1.9"));
     }
 }

@@ -28,11 +28,12 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg"],
+    "targets": "all",
     "category": "DeveloperTool",
     "shortDescription": "Ultra-fast local secret and API key scanner",
     "icon": [
       "icons/icon.icns",
+      "icons/icon.ico",
       "icons/icon.png",
       "icons/128x128@2x.png",
       "icons/128x128.png",
