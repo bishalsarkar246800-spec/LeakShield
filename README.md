@@ -31,17 +31,12 @@ Both surfaces are powered by a **single shared Rust core crate (`leakshield`)**:
 
 ## Visual Preview
 
-### Custom CD Jewel-Case macOS DMG Installer
-<p align="center">
-  <img src="desktop/src-tauri/dmg-background.png" alt="LeakShield CD Jewel-Case DMG Installer" width="660" />
-</p>
-
 ### 3-Pane Swiss Print Desktop UI
-> Drop a screenshot of the running Desktop app at `docs/screenshots/desktop-ui.png` to display it here.
-
 <p align="center">
-  <img src="docs/screenshots/desktop-ui.png" alt="LeakShield 3-Pane Desktop UI" width="880" />
+  <img src="docs/screenshots/desktop-ui.png" alt="LeakShield 3-Pane Swiss Print Desktop UI" width="900" />
 </p>
+
+> Matte forest-pine sidebar, warm cream findings workspace with hairline stats & filter tabs, and a parchment code inspector drawer featuring vermilion redaction tape — plaintext secrets are never exposed.
 
 ---
 
