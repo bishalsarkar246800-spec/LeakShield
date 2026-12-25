@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/bishalsarkar246800-spec/LeakShield/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/Release-v1.0.0-E14B32?style=flat-square&logo=github&logoColor=F4EFE6" alt="Release v1.0.0" /></a>
   <img src="https://img.shields.io/badge/Rust-2024%20Edition-123529?style=flat-square&logo=rust&logoColor=F4EFE6" alt="Rust" />
   <img src="https://img.shields.io/badge/Tauri-v2-E14B32?style=flat-square&logo=tauri&logoColor=F4EFE6" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-123529?style=flat-square&logo=apple&logoColor=F4EFE6" alt="Cross-Platform" />
@@ -82,7 +83,36 @@ leakshield/
 
 ---
 
-## Installation & Usage
+## Download & Install (`v1.0.0`)
+
+Grab the pre-built **Desktop App installer** or **standalone CLI binary** for your OS from the [v1.0.0 GitHub Release](https://github.com/bishalsarkar246800-spec/LeakShield/releases/tag/v1.0.0):
+
+### Desktop App Installers
+
+| Platform | Installer File | Format | Size | Download |
+|---|---|---|---|---|
+| **macOS (Apple Silicon)** | `LeakShield_1.0.0_aarch64.dmg` | `.dmg` Disk Image | **6.44 MB** | [Download `.dmg`](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/LeakShield_1.0.0_aarch64.dmg) |
+| **Windows (64-bit)** | `LeakShield_1.0.0_x64-setup.exe` | NSIS Setup `.exe` | **2.43 MB** | [Download `.exe`](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/LeakShield_1.0.0_x64-setup.exe) |
+| **Windows (64-bit)** | `LeakShield_1.0.0_x64_en-US.msi` | Windows `.msi` | **3.59 MB** | [Download `.msi`](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/LeakShield_1.0.0_x64_en-US.msi) |
+| **Linux (Ubuntu / Debian)** | `LeakShield_1.0.0_amd64.deb` | Debian `.deb` | **3.57 MB** | [Download `.deb`](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/LeakShield_1.0.0_amd64.deb) |
+| **Linux (Universal)** | `LeakShield_1.0.0_amd64.AppImage` | Portable `.AppImage` | **78.2 MB** | [Download `.AppImage`](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/LeakShield_1.0.0_amd64.AppImage) |
+
+### Standalone CLI Binaries
+
+| Platform | Binary File | Size | Download |
+|---|---|---|---|
+| **macOS (Apple Silicon)** | `leakshield-macos-aarch64` | **2.00 MB** | [Download CLI](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/leakshield-macos-aarch64) |
+| **Windows (64-bit)** | `leakshield-windows-x86_64.exe` | **2.47 MB** | [Download CLI](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/leakshield-windows-x86_64.exe) |
+| **Linux (64-bit)** | `leakshield-linux-x86_64` | **2.45 MB** | [Download CLI](https://github.com/bishalsarkar246800-spec/LeakShield/releases/download/v1.0.0/leakshield-linux-x86_64) |
+
+> **macOS note:** Because the release is unsigned, if macOS Gatekeeper shows a warning on first launch, open the `.dmg`, drag **LeakShield.app** into **Applications**, and run:
+> ```bash
+> xattr -cr /Applications/LeakShield.app
+> ```
+
+---
+
+## Build from Source & CLI Usage
 
 ### 1. CLI Installation
 
